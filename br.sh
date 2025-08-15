@@ -8,11 +8,14 @@ br() {
     return 1
   fi
 
-  # Get all branches and let fzf do the selection
-  local branch=$(git branch --format="%(refname:short)" | fzf --preview='git show --name-only {}' --height=40% --layout=reverse --border)
+  # Get all branches sorted by most recent commit date with date information
+  local branch=$(git for-each-ref --format='%(committerdate:short)_%(refname:short)' refs/heads/ | sort -r | sed 's/^\([0-9]*-[0-9]*-[0-9]*\)_\(.*\)$/\2 (\1)/' | fzf --height=40% --layout=reverse --border)
 
-  if [ -n "$branch" ]; then
+  # Extract just the branch name from the selected option (remove date info)
+  local branch_name=$(echo "$branch" | sed 's/ .*//')
+
+  if [ -n "$branch_name" ]; then
     # Checkout the selected branch
-    git checkout "$branch"
+    git checkout "$branch_name"
   fi
 }
